@@ -1,0 +1,199 @@
+---
+title: "contdid_trial"
+format: 
+  html:
+    code-fold: true
+    table-of-contents: true
+    theme: flatly
+editor: source
+author: cerenay
+---
+
+## Trying contdid
+
+### Data simulation
+
+```{r}
+### load the packages. to install a package install.packages("packagename")
+library(dplyr)
+library(contdid)
+library(foreign)
+```
+
+
+```{r}
+set.seed(1234)
+
+df <- simulate_contdid_data(
+  n = 5000,
+  num_time_periods = 4,
+  num_groups = 4,
+  dose_linear_effect = 0,
+  dose_quadratic_effect = 0
+)
+
+head(df)
+```
+
+```{r}
+######################### Help commands
+
+## The directory is by default where your code file is located. 
+## To see directory getwd()
+## To set directory in another place setwd("path")
+
+##How to read csv files in?
+###file_name_you_want<-read.csv("path/file_name.csv") if it is in the same directory you do not need to write the path. 
+```
+
+```{r}
+cd_res <- cont_did(
+  yname = "Y",
+  tname = "time_period",
+  idname = "id",
+  dname = "D",
+  data = df,
+  gname = "G",
+  target_parameter = "slope",
+  aggregation = "dose",
+  treatment_type = "continuous",
+  control_group = "notyettreated",
+  biters = 100,
+  cband = TRUE,
+  num_knots = 1,
+  degree = 3,
+)
+```
+
+```{r}
+summary(cd_res)
+```
+
+```{r}
+
+ggcont_did(cd_res, type = "att")
+ggcont_did(cd_res, type = "acrt")
+
+```
+
+```{r}
+cd_res_es_level <- cont_did(
+  yname = "Y",
+  tname = "time_period",
+  idname = "id",
+  dname = "D",
+  data = df,
+  gname = "G",
+  target_parameter = "level",
+  aggregation = "eventstudy",
+  treatment_type = "continuous",
+  control_group = "notyettreated",
+  biters = 100,
+  cband = TRUE,
+  num_knots = 1,
+  degree = 3,
+)
+```
+
+```{r}
+summary(cd_res_es_level)
+ggcont_did(cd_res_es_level)
+```
+
+```{r}
+cd_res_es_slope <- cont_did(
+  yname = "Y",
+  tname = "time_period",
+  idname = "id",
+  dname = "D",
+  data = df,
+  gname = "G",
+  target_parameter = "slope",
+  aggregation = "eventstudy",
+  treatment_type = "continuous",
+  control_group = "notyettreated",
+  biters = 100,
+  cband = TRUE,
+  num_knots = 1,
+  degree = 3,
+)
+
+```
+
+```{r}
+summary(cd_res_es_slope)
+ggcont_did(cd_res_es_slope)
+```
+
+```{r}
+df2 <- simulate_contdid_data(
+  n = 5000,
+  num_time_periods = 2,
+  num_groups = 2,
+  dose_linear_effect = 0,
+  dose_quadratic_effect = 1
+)
+df2$D[df2$G == 0] <- 0
+head(df2)
+```
+
+```{r}
+cd_res_cck <- cont_did(
+  yname = "Y",
+  tname = "time_period",
+  idname = "id",
+  dname = "D",
+  data = df2,
+  gname = "G",
+  target_parameter = "level",
+  aggregation = "dose",
+  treatment_type = "continuous",
+  dose_est_method = "cck",
+  control_group = "notyettreated",
+  biters = 100,
+  cband = TRUE,
+)
+
+```
+
+```{r}
+summary(cd_res_cck)
+```
+
+```{r}
+library(ggplot2)
+library(contdid)#it does not find the stat_function for some reason
+ggcont_did(cd_res_cck) +
+  stat_function(
+    fun = function(x) x^2,
+    aes(color = "Truth"),
+    linetype = "dashed",
+    size = 1
+  ) +
+  scale_color_manual(values = c("Truth" = "red")) +
+  labs(color = "")
+```
+
+```{r eventstudy}
+cd_res_cck <- cont_did(
+  yname = "Y",
+  tname = "time_period",
+  idname = "id",
+  dname = "D",
+  data = df,
+  gname = "G",
+  target_parameter = "level",
+  aggregation = "eventstudy",
+  treatment_type = "continuous",
+  #dose_est_method = "cck",
+  control_group = "notyettreated",
+  biters = 1000,
+  cband = TRUE,
+)
+
+```
+
+```{r}
+summary(cd_res_cck)
+```
+
